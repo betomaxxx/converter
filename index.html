@@ -1,6 +1,6 @@
-<!doctype html>
+ <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conversor CSV a AT - CalAmp LMU (offline)</title>
+<title>Enertronics Converter CSV a AT -  betoelectronica@gmail.com</title>
 <style>
 :root{--bg:#fcf4ec;--panel:#fffaf5;--panel2:#f8ece1;--ink:#4b3b34;--muted:#85695c;--line:#ecd7c5;--f-mono:Consolas,"Courier New",monospace}
 *{box-sizing:border-box}
@@ -18,10 +18,10 @@ ul.plain{margin:6px 0;padding-left:18px}
 table{border-collapse:collapse;font-size:13px}
 pre{background:var(--panel2);padding:8px;border-radius:6px;overflow:auto}
 </style></head><body><div class="wrap">
-<h1>Conversor CSV → TXT con comandos AT</h1>
-<p class="muted">Los archivos se procesan en tu navegador y no se suben a ningún servidor.</p><p class="muted" style="font-size:13px">Creado por Enertronics · betoelectronica@gmail.com</p>
+<h1>Enertronics Converter CSV a AT -  betoelectronica@gmail.com</h1>
+ 
                     <p>Abre un script <b>.csv</b> de LMU Manager o PULS y obtén un <b>.txt con un comando AT por línea</b>, listo para pegar en una terminal o enviar por SMS/serial.</p>
-          <div class="note"><b>Confirmado: la nomenclatura del CSV no es toda decimal.</b> En los archivos del fabricante el <u>ID</u> y el <u>índice</u> van en decimal, pero el <u>valor</u> va en <u>hexadecimal de ancho fijo</u> según el parámetro (por ejemplo <code>257,0,045E</code> = 1118 · <code>265,0,0000001E</code> = 30 · <code>2083,0,0018</code> = 24). El comando AT lleva todo en <b>decimal</b>: el evento 512 son 8 bytes (<code>512,0,0F00000001010000</code> → <code>AT$APP PARAM 512,0,15,0,0,0,1,1,0,0</code>), los textos van entre comillas, y las direcciones IP en formato con puntos. La tabla de confirmación de abajo muestra cómo se interpretó cada parámetro.</div>
+          <div class="note"><b>la nomenclatura del CSV no es toda decimal.</b> En los archivos el <u>ID</u> y el <u>índice</u> van en decimal, pero el <u>valor</u> va en <u>hexadecimal de ancho fijo</u> según el parámetro (por ejemplo <code>257,0,045E</code> = 1118 · <code>265,0,0000001E</code> = 30 · <code>2083,0,0018</code> = 24). El comando AT lleva todo en <b>decimal</b>: el evento 512 son 8 bytes (<code>512,0,0F00000001010000</code> → <code>AT$APP PARAM 512,0,15,0,0,0,1,1,0,0</code>), los textos van entre comillas, y las direcciones IP en formato con puntos. La tabla de confirmación de abajo muestra cómo se interpretó cada parámetro. Recuerda que se usa bajo su propio riesgo <b>Ni Enertronics ni el Autor se pueden responsabilizar, mas ayuda WA 5521435089</b></div>
           <div class="btns">
             <label class="btn small" style="cursor:pointer">Abrir archivo CSV…<input type="file" id="cv-file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
             <button class="btn small ghost" id="cv-demo">Probar con un ejemplo</button>
