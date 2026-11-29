@@ -1,0 +1,10 @@
+DESPLIEGUE EN NETLIFY CON CONTRASEÑA (plan gratuito)
+
+1) Sube esta carpeta a un repositorio de GitHub (index.html, netlify.toml y la carpeta netlify).
+2) En Netlify: Add new project > Import from Git > elige el repositorio. Deja el build command vacío y Publish directory = "." (raíz).
+3) En Project configuration > Environment variables, crea:  SITE_PASSWORD = tu palabra
+4) Haz Deploy (o "Trigger deploy" si ya estaba desplegado).
+5) Al abrir el sitio, el navegador pide usuario y contraseña: usuario = cualquiera, contraseña = tu palabra.
+
+Para cambiar la contraseña: edita SITE_PASSWORD y vuelve a desplegar.
+Con la CLI:  npm i -g netlify-cli ; netlify login ; netlify deploy --prod --dir=.
