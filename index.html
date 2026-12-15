@@ -1,6 +1,6 @@
- <!doctype html>
+<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Enertronics Converter CSV a AT -  betoelectronica@gmail.com</title>
+<title>Conversor CSV a AT - CalAmp LMU (offline)</title>
 <style>
 :root{--bg:#fcf4ec;--panel:#fffaf5;--panel2:#f8ece1;--ink:#4b3b34;--muted:#85695c;--line:#ecd7c5;--f-mono:Consolas,"Courier New",monospace}
 *{box-sizing:border-box}
@@ -18,10 +18,10 @@ ul.plain{margin:6px 0;padding-left:18px}
 table{border-collapse:collapse;font-size:13px}
 pre{background:var(--panel2);padding:8px;border-radius:6px;overflow:auto}
 </style></head><body><div class="wrap">
-<h1>Enertronics Converter CSV a AT -  betoelectronica@gmail.com</h1>
- 
+<h1>Conversor CSV → TXT con comandos AT</h1>
+<p class="muted">Los archivos se procesan en tu navegador y no se suben a ningún servidor.</p><p class="muted" style="font-size:13px">Creado por Enertronics · betoelectronica@gmail.com</p>
                     <p>Abre un script <b>.csv</b> de LMU Manager o PULS y obtén un <b>.txt con un comando AT por línea</b>, listo para pegar en una terminal o enviar por SMS/serial.</p>
-          <div class="note"><b>la nomenclatura del CSV no es toda decimal.</b> En los archivos el <u>ID</u> y el <u>índice</u> van en decimal, pero el <u>valor</u> va en <u>hexadecimal de ancho fijo</u> según el parámetro (por ejemplo <code>257,0,045E</code> = 1118 · <code>265,0,0000001E</code> = 30 · <code>2083,0,0018</code> = 24). El comando AT lleva todo en <b>decimal</b>: el evento 512 son 8 bytes (<code>512,0,0F00000001010000</code> → <code>AT$APP PARAM 512,0,15,0,0,0,1,1,0,0</code>), los textos van entre comillas, y las direcciones IP en formato con puntos. La tabla de confirmación de abajo muestra cómo se interpretó cada parámetro. Recuerda que se usa bajo su propio riesgo <b>Ni Enertronics ni el Autor se pueden responsabilizar, mas ayuda WA 5521534985</b></div>
+          <div class="note"><b>Confirmado: la nomenclatura del CSV no es toda decimal.</b> En los archivos del fabricante el <u>ID</u> y el <u>índice</u> van en decimal, pero el <u>valor</u> va en <u>hexadecimal de ancho fijo</u> según el parámetro (por ejemplo <code>257,0,045E</code> = 1118 · <code>265,0,0000001E</code> = 30 · <code>2083,0,0018</code> = 24). El comando AT lleva todo en <b>decimal</b>: el evento 512 son 8 bytes (<code>512,0,0F00000001010000</code> → <code>AT$APP PARAM 512,0,15,0,0,0,1,1,0,0</code>), los textos van entre comillas, y las direcciones IP en formato con puntos. La tabla de confirmación de abajo muestra cómo se interpretó cada parámetro.</div>
           <div class="btns">
             <label class="btn small" style="cursor:pointer">Abrir archivo CSV…<input type="file" id="cv-file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
             <button class="btn small ghost" id="cv-demo">Probar con un ejemplo</button>
@@ -29,7 +29,7 @@ pre{background:var(--panel2);padding:8px;border-radius:6px;overflow:auto}
           </div>
           <textarea id="cv-in" rows="6" spellcheck="false" placeholder="…o pega aquí el contenido del CSV (parameter_id,parameter_index,parameter_value)" style="width:100%;margin-top:8px;font-family:var(--f-mono);font-size:12px"></textarea>
           <div class="grid2" style="margin-top:8px">
-            <label>ID e índice del =CSV <select id="cv-ib"><option value="10" selected>Decimal (acepta 0x…)</option><option value="16">Hexadecimal</option></select></label>
+            <label>ID e índice del CSV <select id="cv-ib"><option value="10" selected>Decimal (acepta 0x…)</option><option value="16">Hexadecimal</option></select></label>
             <label>Valores del CSV <select id="cv-vb"><option value="16" selected>Hexadecimal (formato LMU Manager)</option><option value="10">Ya están en decimal / texto</option></select></label>
             <label>Prefijo del comando <input type="text" id="cv-pre" class="mono" value="AT$APP PARAM"></label>
             <label>Fin de línea del .txt <select id="cv-eol"><option value="\r\n" selected>Windows (CRLF)</option><option value="\n">Unix (LF)</option></select></label>
@@ -37,7 +37,9 @@ pre{background:var(--panel2);padding:8px;border-radius:6px;overflow:auto}
           <div class="btns" style="margin-top:6px">
             <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cv-com"> Incluir comentarios del CSV como líneas que empiezan con #</label>
             <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cv-sk0"> Omitir líneas 512 vacías (00…00)</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cv-msk" checked> Agregar máscara a parámetros de bits (formato <code>id,índice,máscara,valor</code>)</label>
           </div>
+          <div class="btns" style="margin-top:6px"><label style="font-size:13px">IDs que llevan máscara <input type="text" id="cv-mids" class="mono" size="70"></label></div>
           <div class="btns" style="margin-top:8px">
             <button class="btn small" id="cv-go">Convertir</button>
             <button class="btn small" id="cv-dl">Descargar .txt</button>
@@ -63,6 +65,9 @@ const NM={"256":"Input Equate","261":"Zone Definition","265":"Timer Timeout","26
 const STR=new Set([792,2080,2085,2088,2089,2096,2176,2177,2178,2304,2305,2306,2308,2309,2314,2315,2316,2318,2319,2320,2321,2323,2325,2326,2328,2329,2333,2818,2821,2822,3205,3206,3207,3331,3344,3857,3860,3861,3862,3863,3864,3902,3903,3905,3907,8193]);
 const IPS=new Set([768,1281,1282,2052,2310]);
 const SG={277:4};
+const MSK={269:1,273:4,274:4,772:2,773:2,777:4,897:1,1024:1,1025:1,1026:1,1029:1,1030:1,1036:1,1037:4,1052:4,1064:4,1065:2,1280:1,2048:1,2049:1};
+const MDEF=Object.keys(MSK).join(', ');
+$('#cv-mids').value=MDEF;
 const hexB=h=>h.match(/../g).map(x=>parseInt(x,16));
 function pnum(s,base){s=String(s).trim();
   if(/^0x[0-9a-f]+$/i.test(s))return {n:parseInt(s,16),note:'0x'};
@@ -74,6 +79,7 @@ function cvt(id,val,o){
   let v=val.trim().replace(/^"(.*)"$/,'$1');
   if(o.vb===10){
     if(STR.has(id))return {t:'"'+v.replace(/"/g,'')+'"',k:'texto'};
+    if(o.mset&&o.mset.has(id)&&/^\d+$/.test(v)){const w=MSK[id]||4;return {t:((1n<<BigInt(8*w))-1n)+','+v,k:'entero con máscara completa ('+(8*w)+' bits)'};}
     return {t:v,k:'sin cambio (ya decimal)'};
   }
   const h=v.replace(/^0x/i,'').replace(/[\s:]/g,'');
@@ -90,6 +96,7 @@ function cvt(id,val,o){
   if(n===1||n===2||n===4){
     let x=BigInt('0x'+h),sg=false;
     if(SG[id]===n){const lim=1n<<BigInt(8*n-1);if(x>=lim){x-=1n<<BigInt(8*n);sg=true;}}
+    if(o.mset&&o.mset.has(id)&&!sg){const mk=(1n<<BigInt(8*n))-1n;return {t:mk+','+x,k:'entero '+(8*n)+' bits con máscara completa ('+mk+') + valor'};}
     return {t:x.toString(),k:'entero '+(SG[id]===n?'con signo ':'sin signo ')+(8*n)+' bits',sg};
   }
   return {t:by.join(','),k:'arreglo de '+n+' bytes (decimal, separados por coma)',w:'arreglo de '+n+' bytes: la sintaxis AT no está verificada; confirma con AT$APP PARAM? '+id+',<índice>'};
@@ -118,7 +125,7 @@ function conv(text,o){
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RES=null,FN='script';
-function opts(){return {ib:+$('#cv-ib').value,vb:+$('#cv-vb').value,pre:($('#cv-pre').value||'AT$APP PARAM').trim(),com:$('#cv-com').checked,sk0:$('#cv-sk0').checked};}
+function opts(){return {ib:+$('#cv-ib').value,vb:+$('#cv-vb').value,pre:($('#cv-pre').value||'AT$APP PARAM').trim(),com:$('#cv-com').checked,sk0:$('#cv-sk0').checked,mset:$('#cv-msk').checked?new Set(($('#cv-mids').value.match(/\d+/g)||[]).map(Number)):null};}
 function run(){
   const t=$('#cv-in').value;if(!t.trim()){toast('Abre o pega un CSV primero');return;}
   const o=opts();RES=conv(t,o);
@@ -131,7 +138,7 @@ function run(){
       return el('tr',null,el('td',{class:'mono'},id),el('td',null,NM[id]||'—'),el('td',null,(s.w?'⚠ ':'')+s.k),el('td',{class:'mono',style:'font-size:12px'},s.ex[0].slice(0,24)+' → '+s.ex[1].replace(o.pre+' ','').slice(0,40)),el('td',null,s.n));})));
 }
 $('#cv-go').addEventListener('click',run);
-['cv-ib','cv-vb','cv-pre','cv-com','cv-sk0'].forEach(i=>$('#'+i).addEventListener('change',()=>{if($('#cv-in').value.trim())run();}));
+['cv-ib','cv-vb','cv-pre','cv-com','cv-sk0','cv-msk','cv-mids'].forEach(i=>$('#'+i).addEventListener('change',()=>{if($('#cv-in').value.trim())run();}));
 $('#cv-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;FN=f.name.replace(/\.[^.]+$/,'');$('#cv-name').textContent=f.name;
   const r=new FileReader();r.onload=()=>{$('#cv-in').value=String(r.result);run();};r.readAsText(f);e.target.value='';});
 $('#cv-demo').addEventListener('click',()=>{FN='ejemplo';$('#cv-name').textContent='ejemplo.csv';
